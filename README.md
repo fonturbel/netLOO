@@ -2,7 +2,7 @@
 
 [![R-CMD-check](https://github.com/fonturbel/netLOO/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/fonturbel/netLOO/actions/workflows/R-CMD-check.yaml)
 
-### netLOO package version 0.1.0
+### netLOO package version 0.1.1
 
 > **Upgrading from 0.0.3?** Version 0.1.0 fixes bugs that change H2′, NODF_c,
 > null-model tests, generality and vulnerability. Please recompute those results;

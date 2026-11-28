@@ -26,7 +26,8 @@ enhanced_null_models(
 }
 \value{
 A named list (one entry per metric) with \code{observed}, \code{null_mean},
-\code{null_sd}, \code{z_score}, \code{p_value}, \code{p_value_z}, \code{n_valid}, \code{note}.
+\code{null_sd}, \code{z_score}, \code{p_value}, \code{p_value_z}, \code{n_valid}, \code{scale},
+\code{note}.
 }
 \description{
 Compares observed connectance, nestedness (NODF) and modularity (Q)
@@ -41,4 +42,10 @@ comparison with netLOO <= 0.0.3. A metric that the null model holds fixed
 
 One seed per null web is drawn up front, so results do not depend on the
 number of cores.
+
+Observed values are computed on the same version of the web the null
+webs are drawn from: a weighted web tested against a binary null method
+is binarized for the observed metrics too, so observed and null
+modularity are both binary. Each metric's \code{scale} says which was used.
+Nestedness is always binary NODF.
 }

@@ -22,8 +22,13 @@ A list of \code{n} matrices with the dimnames of \code{web}.
 A character \code{method} is passed to \code{vegan::nullmodel()}. For binary webs
 use a fixed-fill method such as \code{"quasiswap"} (default) or \code{"curveball"},
 which keep every row and column total, and so the number of links, fixed.
+A binary vegan method applied to a weighted web uses its presence/absence
+version (with a warning); a quantitative vegan method (e.g. \code{"r2dtable"})
+keeps the weights.
 A numeric \code{method} (1-5) uses \code{bipartite::nullmodel()}; those methods
 generate weighted matrices and are meant for quantitative webs. On a
 binary web, Patefield (\code{method = 1}) nulls have fewer links than the
-observed web, which biases nestedness and modularity z-scores.
+observed web, which biases nestedness and modularity z-scores. For
+weighted webs, \code{method = 3} (\code{vaznull}) keeps connectance fixed, whereas
+Patefield / \code{r2dtable} nulls are usually much denser than the observed web.
 }

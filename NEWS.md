@@ -1,3 +1,22 @@
+# netLOO 0.1.1
+
+## Bug fixes that change results
+
+* `enhanced_null_models()` computed observed modularity on the weighted web
+  but null modularity on presence/absence nulls (binary methods such as the
+  default `"quasiswap"` binarize the web). Observed metrics are now computed
+  on the same version of the web as the nulls, so for weighted webs with a
+  binary null method observed Q is binary Q. Binary webs are unaffected.
+  Each metric now reports its `scale` (`"binary"` or `"weighted"`).
+
+## Other changes
+
+* `generate_null_webs()` only binarizes for binary vegan methods; a
+  quantitative vegan method such as `"r2dtable"` now keeps the weights.
+* Documentation notes that for weighted webs `method = 3` (`vaznull`) keeps
+  connectance fixed, whereas Patefield / `r2dtable` nulls are usually much
+  denser than the observed web.
+
 # netLOO 0.1.0
 
 This release fixes several bugs found in a code review (November 2026).

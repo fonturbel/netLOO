@@ -1,6 +1,6 @@
 Package: netLOO
 Title: Leave-One-Out Contribution Analysis for Multi-Temporal Bipartite Networks
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Francisco E.", "Fontúrbel", , "francisco.fonturbel@gmail.com",
            role = c("aut", "cre")),
