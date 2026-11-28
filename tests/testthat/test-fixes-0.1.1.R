@@ -25,3 +25,16 @@ test_that("quantitative nulls keep weights and report a weighted scale", {
   expect_equal(r$modularity$scale, "weighted")
   expect_equal(r$nestedness$scale, "binary")
 })
+
+test_that("keep_null attaches the null distributions", {
+  skip_if_not_installed("bipartite"); skip_if_not_installed("vegan")
+  w <- read_network_matrix(system.file("extdata", "data2017_clean.csv",
+                                       package = "netLOO"))
+  r <- enhanced_null_models(w, n_null = 12, n_cores = 1, seed = 3,
+                            keep_null = TRUE)
+  nv <- attr(r, "null_values")
+  expect_equal(nrow(nv), 12)
+  expect_equal(mean(nv$nestedness), r$nestedness$null_mean)
+  expect_null(attr(enhanced_null_models(w, n_null = 12, n_cores = 1, seed = 3),
+                   "null_values"))
+})

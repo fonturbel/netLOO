@@ -81,12 +81,16 @@ generate_null_webs <- function(web, n, method = "quasiswap",
 #'   1 runs sequentially without a cluster).
 #' @param null_method See [generate_null_webs()].
 #' @param seed Optional RNG seed.
+#' @param keep_null If TRUE, the per-null-web metric values are attached as
+#'   the `"null_values"` attribute (a data frame), e.g. to plot the null
+#'   distributions.
 #' @return A named list (one entry per metric) with `observed`, `null_mean`,
 #'   `null_sd`, `z_score`, `p_value`, `p_value_z`, `n_valid`, `scale`,
 #'   `note`.
 #' @export
 enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
-                                 null_method = "quasiswap", seed = NULL) {
+                                 null_method = "quasiswap", seed = NULL,
+                                 keep_null = FALSE) {
   .bd_require("bipartite", "null models")
   if (!is.null(seed)) set.seed(seed)
   if (is.null(n_cores)) n_cores <- max(1, min(parallel::detectCores() - 1, 14))
@@ -154,5 +158,6 @@ enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
       out[[metric]] <- list(observed = o, error = "insufficient valid nulls")
     }
   }
+  if (keep_null) attr(out, "null_values") <- res
   out
 }

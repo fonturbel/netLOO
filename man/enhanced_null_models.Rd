@@ -9,7 +9,8 @@ enhanced_null_models(
   n_null = 1000,
   n_cores = NULL,
   null_method = "quasiswap",
-  seed = NULL
+  seed = NULL,
+  keep_null = FALSE
 )
 }
 \arguments{
@@ -23,6 +24,10 @@ enhanced_null_models(
 \item{null_method}{See \code{\link[=generate_null_webs]{generate_null_webs()}}.}
 
 \item{seed}{Optional RNG seed.}
+
+\item{keep_null}{If TRUE, the per-null-web metric values are attached as
+the \code{"null_values"} attribute (a data frame), e.g. to plot the null
+distributions.}
 }
 \value{
 A named list (one entry per metric) with \code{observed}, \code{null_mean},

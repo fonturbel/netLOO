@@ -11,6 +11,8 @@
 
 ## Other changes
 
+* New `keep_null` argument in `enhanced_null_models()`: attaches the
+  per-null-web values as the `"null_values"` attribute.
 * `generate_null_webs()` only binarizes for binary vegan methods; a
   quantitative vegan method such as `"r2dtable"` now keeps the weights.
 * Documentation notes that for weighted webs `method = 3` (`vaznull`) keeps
