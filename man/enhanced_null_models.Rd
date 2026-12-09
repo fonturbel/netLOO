@@ -10,7 +10,8 @@ enhanced_null_models(
   n_cores = NULL,
   null_method = "quasiswap",
   seed = NULL,
-  keep_null = FALSE
+  keep_null = FALSE,
+  progress = TRUE
 )
 }
 \arguments{
@@ -28,6 +29,11 @@ enhanced_null_models(
 \item{keep_null}{If TRUE, the per-null-web metric values are attached as
 the \code{"null_values"} attribute (a data frame), e.g. to plot the null
 distributions.}
+
+\item{progress}{If TRUE (default), print progress and an estimate of the
+time left to the console. Progress goes to stderr, so it shows in the
+R console and in the RStudio Render pane but not in a knitted document.
+Results do not depend on it.}
 }
 \value{
 A named list (one entry per metric) with \code{observed}, \code{null_mean},
@@ -47,6 +53,13 @@ comparison with netLOO <= 0.0.3. A metric that the null model holds fixed
 
 One seed per null web is drawn up front, so results do not depend on the
 number of cores.
+
+Most of the time goes into modularity: Beckett's algorithm
+(\code{bipartite::computeModules()}) takes about a minute per null web for a
+65 x 117 web. For a quick draft lower \code{n_null} (e.g. 99), which only
+coarsens the p-value resolution (smallest p = 2 / (n_null + 1) for a
+two-sided test); do not switch to a single LPA_wb_plus run, which finds
+clearly lower Q.
 
 Observed values are computed on the same version of the web the null
 webs are drawn from: a weighted web tested against a binary null method

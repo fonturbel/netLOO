@@ -69,6 +69,13 @@ generate_null_webs <- function(web, n, method = "quasiswap",
 #' One seed per null web is drawn up front, so results do not depend on the
 #' number of cores.
 #'
+#' Most of the time goes into modularity: Beckett's algorithm
+#' (`bipartite::computeModules()`) takes about a minute per null web for a
+#' 65 x 117 web. For a quick draft lower `n_null` (e.g. 99), which only
+#' coarsens the p-value resolution (smallest p = 2 / (n_null + 1) for a
+#' two-sided test); do not switch to a single LPA_wb_plus run, which finds
+#' clearly lower Q.
+#'
 #' Observed values are computed on the same version of the web the null
 #' webs are drawn from: a weighted web tested against a binary null method
 #' is binarized for the observed metrics too, so observed and null
@@ -84,13 +91,17 @@ generate_null_webs <- function(web, n, method = "quasiswap",
 #' @param keep_null If TRUE, the per-null-web metric values are attached as
 #'   the `"null_values"` attribute (a data frame), e.g. to plot the null
 #'   distributions.
+#' @param progress If TRUE (default), print progress and an estimate of the
+#'   time left to the console. Progress goes to stderr, so it shows in the
+#'   R console and in the RStudio Render pane but not in a knitted document.
+#'   Results do not depend on it.
 #' @return A named list (one entry per metric) with `observed`, `null_mean`,
 #'   `null_sd`, `z_score`, `p_value`, `p_value_z`, `n_valid`, `scale`,
 #'   `note`.
 #' @export
 enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
                                  null_method = "quasiswap", seed = NULL,
-                                 keep_null = FALSE) {
+                                 keep_null = FALSE, progress = TRUE) {
   .bd_require("bipartite", "null models")
   if (!is.null(seed)) set.seed(seed)
   if (is.null(n_cores)) n_cores <- max(1, min(parallel::detectCores() - 1, 14))
@@ -112,9 +123,8 @@ enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
   if (is.null(nulls)) return(list(error = "null model generation failed"))
 
   task_seeds <- sample.int(.Machine$integer.max, length(nulls))
-  one_null <- function(i) {
-    set.seed(task_seeds[i])
-    nw <- nulls[[i]]
+  one_null <- function(nw, task_seed) {
+    set.seed(task_seed)
     data.frame(
       connectance = sum(nw > 0) / (nrow(nw) * ncol(nw)),
       nestedness  = tryCatch(unname(bipartite::networklevel(nw, index = "NODF")),
@@ -122,22 +132,56 @@ enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
       modularity  = tryCatch(bipartite::computeModules(nw)@likelihood,
                              error = function(e) NA))
   }
+  # A bare environment, so parallel workers receive only the null webs of
+  # their own chunk rather than everything in this function's frame.
+  environment(one_null) <- baseenv()
 
   cat("Null models (", if (is.character(null_method)) null_method else
         paste("bipartite method", null_method), ") on ", n_cores, " core(s)...\n",
       sep = "")
+
+  # Null webs are evaluated in chunks so progress can be reported between
+  # them. Chunks hold ~10 tasks per core, which keeps idle time at chunk ends
+  # small; each null web keeps its own seed, so chunking changes nothing.
+  n_tot <- length(nulls)
+  chunk <- if (progress) max(1, 10 * n_cores) else n_tot
+  starts <- seq(1, n_tot, by = chunk)
+  t0 <- Sys.time()
+  report <- function(done) {
+    el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    left <- el / done * (n_tot - done)
+    cat(sprintf("  %d/%d null webs, %s elapsed%s\n", done, n_tot,
+                .bd_fmt_secs(el),
+                if (done < n_tot) paste0(", about ", .bd_fmt_secs(left), " left")
+                else ""), file = stderr())
+  }
+
   if (n_cores > 1) {
     .bd_require(c("foreach", "doParallel"), "parallel null models")
     cl <- parallel::makeCluster(n_cores)
     on.exit(parallel::stopCluster(cl), add = TRUE)
     doParallel::registerDoParallel(cl)
     `%dopar%` <- foreach::`%dopar%`
-    res <- foreach::foreach(i = seq_along(nulls), .packages = "bipartite",
-                            .combine = rbind, .errorhandling = "remove") %dopar%
-      one_null(i)
+    run_chunk <- function(idx) {
+      worker <- one_null   # foreach exports only from this frame
+      foreach::foreach(nw = nulls[idx], s = task_seeds[idx],
+                       .packages = "bipartite", .combine = rbind,
+                       .errorhandling = "remove") %dopar% worker(nw, s)
+    }
   } else {
-    res <- do.call(rbind, lapply(seq_along(nulls), one_null))
+    run_chunk <- function(idx)
+      do.call(rbind, Map(one_null, nulls[idx], task_seeds[idx]))
   }
+  res <- NULL
+  for (st in starts) {
+    idx <- st:min(n_tot, st + chunk - 1)
+    res <- rbind(res, run_chunk(idx))
+    if (progress) report(max(idx))
+  }
+  n_ok <- if (is.null(res)) 0L else nrow(res)
+  if (n_ok < n_tot)
+    warning(n_tot - n_ok, " of ", n_tot, " null webs failed and were dropped.",
+            call. = FALSE)
 
   out <- list()
   for (metric in names(obs)) {
@@ -160,4 +204,12 @@ enhanced_null_models <- function(web, n_null = 1000, n_cores = NULL,
   }
   if (keep_null) attr(out, "null_values") <- res
   out
+}
+
+# "45 s", "12.3 min", "1.6 h"
+.bd_fmt_secs <- function(x) {
+  if (!is.finite(x)) return("?")
+  if (x < 90) sprintf("%.0f s", x)
+  else if (x < 5400) sprintf("%.1f min", x / 60)
+  else sprintf("%.1f h", x / 3600)
 }
