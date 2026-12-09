@@ -1,3 +1,16 @@
+# netLOO 0.1.2
+
+* `enhanced_null_models()` reports progress and an estimate of the time left
+  (new argument `progress = TRUE`). Null webs are evaluated in chunks of
+  about 10 per core; each null web keeps its own seed, so results are
+  identical to 0.1.1. Progress is written to stderr, so it shows in the
+  console and the RStudio Render pane but not in knitted documents.
+* Parallel workers now receive only the null webs they evaluate instead of
+  the whole set.
+* Documentation: most of the run time is Beckett's modularity (about a
+  minute per null web for a 65 x 117 web). For quick drafts lower `n_null`;
+  a single `LPA_wb_plus` run is much faster but finds clearly lower Q.
+
 # netLOO 0.1.1
 
 ## Bug fixes that change results
